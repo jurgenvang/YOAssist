@@ -15,6 +15,7 @@ import { komendWeekend } from './woensdag.js';
 import { verwittigExtern } from './verwittigen.js';
 import { templatePloegTekort } from './mailer.js';
 import { log } from './logboek.js';
+import { aantal } from './tekst.js';
 
 /** De twee lijsten. Een vaste lijst tabelnamen: de soort komt uit een request. */
 export const SOORTEN = {
@@ -258,9 +259,9 @@ export async function verwittigPloegen(env, nu, ronde) {
   await log(db, {
     categorie: 'beheer', soort: 'ploegbericht', wie: 'systeem',
     veld: `PV's en coaches, ${ronde}`,
-    nieuw: `${van} tot ${tot}: ${wedstrijden.length} wedstrijd(en) met te weinig scheidsrechters, ` +
-      `${r.mails} van ${r.ontvangers} mail(s) verstuurd` +
-      (r.zonderContact.length ? `, ${r.zonderContact.length} ploeg(en) zonder PV of coach` : ''),
+    nieuw: `${van} tot ${tot}: ${aantal(wedstrijden.length, 'wedstrijd', 'wedstrijden')} met te weinig scheidsrechters, ` +
+      `${r.mails} van ${aantal(r.ontvangers, 'mail', 'mails')} verstuurd` +
+      (r.zonderContact.length ? `, ${aantal(r.zonderContact.length, 'ploeg', 'ploegen')} zonder PV of coach` : ''),
   });
   return r;
 }

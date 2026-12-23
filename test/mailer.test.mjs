@@ -9,6 +9,7 @@ import {
   verstuur, isZandbak, ZANDBAK_AFZENDER,
   templateAanduiding, templateVrijgegeven, templateHerinnering,
   templateProbleem, templateWoensdagregel, templateAvondcontrole, templateWeekoverzicht,
+  templateTerugval, templateVulNogIn, templateWoensdaglijstBeheer,
 } from '../src/lib/mailer.js';
 
 let f = 0;
@@ -49,7 +50,28 @@ console.log('\n1. Templates: puur, geen bijwerkingen');
   const w = templateWoensdagregel({ van: '2026-09-12', tot: '2026-09-13', wedstrijden: [
     { datum: '2026-09-12', uur: '14:00', thuis: 'A', uit: 'B', nogNodig: 2 },
   ]});
-  check('aantal in onderwerp', w.onderwerp, '1 wedstrijden zonder scheidsrechter dit weekend');
+  check('één wedstrijd: enkelvoud in onderwerp', w.onderwerp, '1 wedstrijd zonder scheidsrechter dit weekend');
+  const w2 = templateWoensdagregel({ van: '2026-09-12', tot: '2026-09-13', wedstrijden: [
+    { datum: '2026-09-12', uur: '14:00', thuis: 'A', uit: 'B', nogNodig: 2 },
+    { datum: '2026-09-13', uur: '10:00', thuis: 'C', uit: 'D', nogNodig: 1 },
+  ]});
+  check('twee wedstrijden: meervoud in onderwerp', w2.onderwerp, '2 wedstrijden zonder scheidsrechter dit weekend');
+
+  const a1 = templateAvondcontrole({ wedstrijden: [{ omschrijving: 'x' }] });
+  check('avondcontrole: één wedstrijd heeft', a1.onderwerp, '1 wedstrijd heeft nu een VBL-scheidsrechter');
+  const t1 = templateTerugval({ van: '2026-09-12', tot: '2026-09-13', gescoopt: 1 });
+  check('terugval: enkelvoud, geen haakjes', [t1.kort.includes('1 wedstrijd in'), /\(en\)/.test(t1.tekst)], [true, false]);
+  const v1 = templateVulNogIn({ naam: 'X', van: '2026-09-12', tot: '2026-09-13', wedstrijden: [
+    { datum: '2026-09-12', uur: '14:00', thuis: 'A', uit: 'B' }] });
+  check('nog in te vullen: enkelvoud', v1.kort, '1 wedstrijd nog te beantwoorden');
+  const b1 = templateWoensdaglijstBeheer({ van: '2026-09-12', tot: '2026-09-13', aantalRijen: 1, aantalEigen: 1,
+    toegevoegd: [{ datum: '2026-09-12', uur: '14:00', thuis: 'A', uit: 'B', nogNodig: 2 }],
+    uitGehaald: [], blijftStaan: [], afwijkingA: [], afwijkingB: [], nietGekoppeld: [], reeksAfwijking: [],
+    regioInLijst: 1 });
+  check('woensdaglijst beheer: enkelvoud overal',
+    [b1.onderwerp, /1 wedstrijd in heel Vlaanderen, 1 thuiswedstrijd van/.test(b1.tekst),
+      /1 wedstrijd bij gevolgde clubs staat/.test(b1.tekst), /\(en\)/.test(b1.onderwerp + b1.tekst + b1.kort)],
+    ['Woensdaglijst verwerkt: 1 wedstrijd in de lijst gezet', true, true, false]);
 
   const a = templateAvondcontrole({ wedstrijden: [{ omschrijving: '2026-09-12 14:00 A - B' }] });
   check('omschrijving in de tekst', /A - B/.test(a.tekst), true);

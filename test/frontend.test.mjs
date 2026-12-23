@@ -879,7 +879,7 @@ console.log('\nV40. Forfait in de schermen');
 
 console.log('\nV26. Wie krijgt meldingen, bij Gebruikers');
 {
-  const bron = ['tekst', 'meldingenRegel'].map(haalFunctie).join('\n');
+  const bron = ['tekst', 'brusselseTijd', 'meldingenRegel'].map(haalFunctie).join('\n');
   const { meldingenRegel } = new Function(`${bron}; return { meldingenRegel };`)();
 
   check('uit: enkel mail', meldingenRegel({ status: 'uit', toestellen: [] }).includes('enkel mail'), true);
@@ -956,12 +956,43 @@ console.log('\nV39. De woensdaglijst in de schermen');
   ] });
   const LIJST_STATUS = { ontvangen: 'ontvangen, wacht op 14 uur', verwerkt: 'verwerkt', dubbel: 'tweede exemplaar, genegeerd', fout: 'niet verwerkt' };
   // haalFunctie knipt vanaf 'function': het 'async' ervoor moet er weer bij.
-  await new Function('$', 'api', 'tekst', 'LIJST_STATUS', `async ${laad}; return laadWoensdaglijst();`)(
+  await new Function('$', 'api', 'tekst', 'LIJST_STATUS', `${haalFunctie('brusselseTijd')}; async ${laad}; return laadWoensdaglijst();`)(
     () => doel, api, new Function(`${haalFunctie('tekst')}; return tekst;`)(), LIJST_STATUS);
   check('status bij Beheer: weekend en status', doel.innerHTML.includes('2026-10-10 tot 2026-10-11') && doel.innerHTML.includes('verwerkt'), true);
   check('aantallen', doel.innerHTML.includes('3 eigen van 191'), true);
   check('niet te koppelen', doel.innerHTML.includes('1 niet te koppelen'), true);
   check('fout met reden', doel.innerHTML.includes('Kolom ontbreekt'), true);
+}
+
+console.log('\nTijdstippen uit de databank in Brusselse tijd');
+{
+  // D1 schrijft UTC zonder 'Z'. Mijn berichten toonde 13:00 voor een melding
+  // van 14:00 omdat het uur er gewoon uitgeknipt werd.
+  const { brusselseTijd } = new Function(`${haalFunctie('brusselseTijd')}; return { brusselseTijd };`)();
+  check('winteruur: UTC 13:00 is 14:00', brusselseTijd('2026-11-11 13:00:00').uur, '14:00');
+  check('zomeruur: UTC 12:00 is 14:00', brusselseTijd('2026-07-01 12:00:00').uur, '14:00');
+  check('na middernacht: volgende dag', brusselseTijd('2026-11-11 23:30:00'),
+    { dag: '2026-11-12', uur: '00:30', kort: '2026-11-12 00:30' });
+  check('ISO met Z kan ook', brusselseTijd('2026-11-11T13:00:00.000Z').kort, '2026-11-11 14:00');
+  check('leeg geeft leeg', brusselseTijd(null).kort, '');
+  check('onleesbaar blijft staan', brusselseTijd('nooit').kort, 'nooit');
+
+  // Geen enkele plek mag nog zelf het uur uit een UTC-stempel knippen.
+  for (const veld of ['verstuurd', 'vastgesteld', 'ontvangen']) {
+    check(`${veld} niet meer rechtstreeks geknipt`,
+      new RegExp(`${veld}\\)?\\.slice\\((0|11), (10|16)\\)`).test(html), false);
+  }
+
+  const bron = ['tekst', 'brusselseTijd', 'meldingenRegel'].map(haalFunctie).join('\n');
+  const { meldingenRegel } = new Function(`${bron}; return { meldingenRegel };`)();
+  check('laatste melding na middernacht telt op de Brusselse dag',
+    meldingenRegel({ status: 'aan', toestellen: [
+      { toestel: 'iPhone', laatstOk: '2026-10-08 22:30:00', werkt: true }] }).includes('iPhone (laatst 9/10)'), true);
+
+  const { aantal } = new Function(`${haalFunctie('aantal')}; return { aantal };`)();
+  check('één wedstrijd', aantal(1, 'wedstrijd', 'wedstrijden'), '1 wedstrijd');
+  check('nul wedstrijden', aantal(0, 'wedstrijd', 'wedstrijden'), '0 wedstrijden');
+  check('twee wedstrijden', aantal(2, 'wedstrijd', 'wedstrijden'), '2 wedstrijden');
 }
 
 console.log(f === 0 ? '\n=== ALLE FRONTENDTESTS GESLAAGD ===' : `\n=== ${f} GEFAALD ===`);

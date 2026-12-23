@@ -3,7 +3,7 @@
 Upload dit als **projectkennis**. Het bevat wat een volgend gesprek moet weten om
 verder te kunnen zonder alles opnieuw uit te vragen.
 
-Laatst bijgewerkt: v1.17.1
+Laatst bijgewerkt: v1.17.2
 
 ---
 
@@ -353,6 +353,7 @@ src/routes/admin/woensdaglijst.js  status van de ontvangen lijsten
 src/lib/venster.js           weekendvenster van het cluboverzicht
 src/lib/vergoeding.js        rekenregels facturatie, zuivere functies
 src/lib/csv.js               CSV lezen en schrijven
+src/lib/tekst.js             enkelvoud of meervoud bij een telling
 src/lib/telefoon.js          nummers normaliseren, wa.me- en tel:-links
 src/lib/namens.js            wie mag handelen namens wie (ouder-kind)
 src/routes/extern.js         externe API + agendafeed, beide alleen-lezen
@@ -378,7 +379,7 @@ LICENSE                      EUPL v1.2
 schema.sql                   de bron van waarheid voor de databank
 schema-console.sql           opgedeeld in blokken voor de D1-console
 schema-alles-in-een.sql      drops plus schema, in één keer uitvoerbaar
-test/                        1886 tests, draaien zonder netwerk
+test/                        1904 tests, draaien zonder netwerk
 ```
 
 ## Val­kuilen die al eens hebben toegeslagen
@@ -412,6 +413,13 @@ is als Worker aangemaakt; `npx wrangler deploy` is het juiste deploycommando.
 
 **GitHub's uploadknop verliest de mapstructuur.** Navigeer eerst naar de doelmap,
 of gebruik github.dev.
+
+**D1 schrijft `datetime('now')` in UTC, zonder 'Z'.** Wie het uur er met
+`slice(11, 16)` uitknipt, toont 13:00 voor iets van 14:00 — in de zomer twee
+uur verschil, en rond middernacht de verkeerde dag. Tot v1.17.2 deden Mijn
+berichten, het logboek en het beheerscherm dat. In de frontend gaat elk
+tijdstempel uit de databank langs `brusselseTijd()`. Wedstrijddatums en
+-uren niet: die staan al in Belgische tijd.
 
 **Een vaste datum in een test is een tijdbom.** Zodra die datum voorbij is,
 valt de testwedstrijd onder code die naar de echte datum van vandaag kijkt

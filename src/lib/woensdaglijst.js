@@ -25,6 +25,7 @@
 import { leesMail, adresUit } from './mime.js';
 import { leesXlsx } from './xlsx.js';
 import { log } from './logboek.js';
+import { aantal } from './tekst.js';
 import { aantalNodig } from './aanduiding.js';
 import { komendWeekend, pasWoensdagregelToe } from './woensdag.js';
 import {
@@ -422,7 +423,7 @@ export async function ontvangMail(env, raw, { naar = '', nu = new Date() } = {})
   ).first();
 
   await logLijst(env, 'lijst ontvangen',
-    `${van} tot ${tot}: ${lijst.wedstrijden.length} wedstrijden, ${gekoppeld.length} eigen`);
+    `${van} tot ${tot}: ${aantal(lijst.wedstrijden.length, 'wedstrijd', 'wedstrijden')}, ${gekoppeld.length} eigen`);
 
   if (!voorbijMoment(van, nu)) return { soort: 'ontvangen', id: ingevoegd.id };
 

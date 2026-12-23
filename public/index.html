@@ -1210,6 +1210,39 @@ function ontleedDatum(iso) {
   const [j, m, d] = iso.split('-').map(Number);
   return new Date(Date.UTC(j, m - 1, d));
 }
+/**
+ * Een tijdstempel uit de databank zoals hij in Brussel gold.
+ *
+ * D1 schrijft `datetime('now')` in UTC, zonder 'Z' erachter. Wie daar gewoon
+ * het uur uitknipt, toont 13:00 voor iets dat om 14:00 Brusselse tijd
+ * gebeurde — in de zomer zelfs twee uur verschil. Daarom altijd hierlangs.
+ * Geeft { dag: 'jjjj-mm-dd', uur: 'uu:mm', kort: 'jjjj-mm-dd uu:mm' };
+ * een onleesbare waarde komt ongewijzigd terug, zodat er nooit niets staat.
+ */
+function brusselseTijd(stempel) {
+  // Intl regelt de zomertijd; de browser hoeft zelf niet in Brussel te staan.
+  const BRUSSEL = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Europe/Brussels', year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  });
+  const s = String(stempel ?? '');
+  if (!/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}/.test(s)) {
+    return { dag: s.slice(0, 10), uur: '', kort: s };
+  }
+  // Zonder tijdzone-aanduiding is het UTC (zo schrijft SQLite het).
+  const iso = s.replace(' ', 'T') + (/(Z|[+-]\d{2}:?\d{2})$/.test(s) ? '' : 'Z');
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return { dag: s.slice(0, 10), uur: '', kort: s };
+  const deel = Object.fromEntries(BRUSSEL.formatToParts(d).map((x) => [x.type, x.value]));
+  const dag = `${deel.year}-${deel.month}-${deel.day}`;
+  const uur = `${deel.hour}:${deel.minute}`;
+  return { dag, uur, kort: `${dag} ${uur}` };
+}
+
+/** '1 wedstrijd', '3 wedstrijden' — 'n wedstrijd(en)' leest als een formulier. */
+function aantal(n, enkel, meer) {
+  return `${n} ${Number(n) === 1 ? enkel : meer}`;
+}
 function maandSleutel(iso) { return iso.slice(0, 7); }
 function maandLabel(sleutel) {
   const [j, m] = sleutel.split('-').map(Number);
@@ -1874,7 +1907,7 @@ function toonLogboek(data) {
   } else {
     let vorigeDag = null;
     for (const r of data.regels) {
-      const dag = r.vastgesteld.slice(0, 10);
+      const dag = brusselseTijd(r.vastgesteld).dag;
       if (dag !== vorigeDag) {
         const d = ontleedDatum(dag);
         delen.push(`<div class="dag-kop">${DAGEN[d.getUTCDay()]} ${d.getUTCDate()} ${
@@ -1956,7 +1989,7 @@ function logRegel(r) {
         <span class="log-soort">${tekst(r.soort)}</span>${kop}
       </div>
       <div class="log-tijd">
-        ${tekst(r.vastgesteld.slice(11, 16))}
+        ${tekst(brusselseTijd(r.vastgesteld).uur)}
         ${r.afgehandeld ? '' : `<button class="mini" data-logvink="${r.id}">vink af</button>`}
       </div>
       ${wijziging}
@@ -3253,7 +3286,7 @@ function toonPaneel() {
 
   const sync = c.laatsteSync;
   const syncTekst = sync
-    ? `${tekst(sync.gestart)} &middot; ${tekst(sync.bron)} &middot; <b>${tekst(sync.status)}</b><br>
+    ? `${tekst(brusselseTijd(sync.gestart).kort)} &middot; ${tekst(sync.bron)} &middot; <b>${tekst(sync.status)}</b><br>
        ${sync.aantal_gevonden} gevonden, ${sync.aantal_nieuw} nieuw,
        ${sync.aantal_gewijzigd} gewijzigd, ${sync.aantal_verdwenen} verdwenen
        ${sync.boodschap ? '<br>' + tekst(sync.boodschap) : ''}`
@@ -3667,9 +3700,9 @@ function bindPaneel() {
     try {
       const r = await api('/api/admin/aandacht/sync', { method: 'POST' });
       doel.innerHTML = r.fouten.length
-        ? `<div class="melding let">${r.clubs} clubs, ${r.gevonden} wedstrijden.
+        ? `<div class="melding let">${aantal(r.clubs, 'club', 'clubs')}, ${aantal(r.gevonden, 'wedstrijd', 'wedstrijden')}.
              Mislukt: ${r.fouten.map(tekst).join(', ')}</div>`
-        : `<div class="melding ok">${r.clubs} clubs, ${r.gevonden} wedstrijden opgehaald.</div>`;
+        : `<div class="melding ok">${aantal(r.clubs, 'club', 'clubs')}, ${aantal(r.gevonden, 'wedstrijd', 'wedstrijden')} opgehaald.</div>`;
     } catch (err) {
       doel.innerHTML = `<div class="melding fout">${tekst(err.message)}</div>`;
     } finally {
@@ -3686,7 +3719,7 @@ function bindPaneel() {
     $('volgclub-wis').disabled = true;
     try {
       const r = await api('/api/admin/aandacht/wedstrijden', { method: 'DELETE' });
-      doel.innerHTML = `<div class="melding ok">${r.gewist} wedstrijden gewist.</div>`;
+      doel.innerHTML = `<div class="melding ok">${aantal(r.gewist, 'wedstrijd', 'wedstrijden')} gewist.</div>`;
     } catch (err) {
       doel.innerHTML = `<div class="melding fout">${tekst(err.message)}</div>`;
     } finally {
@@ -4097,7 +4130,7 @@ function tekenBerichten() {
     const delen = [filterbalk];
 
     for (const b of berichten) {
-      const dag = b.verstuurd.slice(0, 10);
+      const dag = brusselseTijd(b.verstuurd).dag;
       if (dag !== vorigeDag) {
         const d = ontleedDatum(dag);
         delen.push(`<div class="dag-kop">${DAGEN[d.getUTCDay()]} ${d.getUTCDate()} ${
@@ -4111,7 +4144,7 @@ function tekenBerichten() {
           <div class="bericht-kop">
             ${b.gelezen ? '' : '<span class="bericht-stip" aria-hidden="true"></span>'}
             <span class="bericht-soort">${tekst(BERICHT_NAMEN[b.soort] ?? b.soort)}</span>
-            <span class="bericht-tijd">${tekst(b.verstuurd.slice(11, 16))}</span>
+            <span class="bericht-tijd">${tekst(brusselseTijd(b.verstuurd).uur)}</span>
             <button class="bericht-weg" data-weg="${b.id}" title="Verwijderen" aria-label="Verwijderen">&times;</button>
           </div>
           <div class="bericht-titel">${tekst(b.titel)}</div>
@@ -4513,7 +4546,7 @@ async function toonPerOfficial() {
           </div>
           ${o.perMaand.map((m) => `
             <div class="geld-regel">
-              <span class="wat">${tekst(maandLabel(m.maand))} &middot; ${m.aantal} wedstrijden</span>
+              <span class="wat">${tekst(maandLabel(m.maand))} &middot; ${aantal(m.aantal, 'wedstrijd', 'wedstrijden')}</span>
               <span class="bedrag">${tekst(m.bedrag)}</span>
             </div>`).join('')}
         </div>`).join('')}`;
@@ -4575,7 +4608,7 @@ async function laadWoensdaglijst() {
           <li>
             <span class="naam">${l.van ? `${tekst(l.van)} tot ${tekst(l.tot)}` : tekst(l.onderwerp || 'onbekend')}
               <span class="regelnr">${tekst(LIJST_STATUS[l.status] ?? l.status)}
-                &middot; ontvangen ${tekst(String(l.ontvangen).slice(0, 16))}${
+                &middot; ontvangen ${tekst(brusselseTijd(l.ontvangen).kort)}${
                 l.status === 'fout' ? ` &middot; ${tekst(l.fout)}` : ''}${
                 l.aantalRijen ? ` &middot; ${l.aantalEigen} eigen van ${l.aantalRijen}` : ''}${
                 l.nietGekoppeld ? ` &middot; ${l.nietGekoppeld} niet te koppelen` : ''}</span></span>
@@ -4650,7 +4683,7 @@ async function laadFacturatie() {
         data.afgesloten.map((a) => `
           <div class="toestel-rij">
             <span class="naam">${tekst(maandLabel(a.maand))}
-              <span class="regelnr">${a.aantalOfficials} officials &middot; ${
+              <span class="regelnr">${aantal(a.aantalOfficials, 'official', 'officials')} &middot; ${
                 a.verstuurdOp ? 'verstuurd' : 'niet verstuurd'}</span></span>
             <span class="regelnr">${tekst(a.totaal)}</span>
             <button class="mini" data-staat="${tekst(a.maand)}">bekijk</button>
@@ -4745,7 +4778,7 @@ async function toonFactVoorbeeld(maand) {
     doel.innerHTML = `
       ${waarschuwingen.join('')}
       <div class="melding ok" style="margin-top:.5rem">
-        ${tekst(maandLabel(maand))}: ${r.aantalOfficials} officials, ${tekst(r.totaal)}
+        ${tekst(maandLabel(maand))}: ${aantal(r.aantalOfficials, 'official', 'officials')}, ${tekst(r.totaal)}
         ${r.aantalCorrecties ? ` &middot; ${r.aantalCorrecties} correctie(s)` : ''}
       </div>
       ${r.officials.map((o) => factOfficialHtml(o, { weghalen: true })).join('')}
@@ -4790,7 +4823,7 @@ async function toonFactVoorbeeld(maand) {
           body: JSON.stringify({ maand }),
         });
         doel.innerHTML = `<div class="melding ok">${tekst(maandLabel(maand))} afgesloten:
-          ${uit.aantalOfficials} officials, ${tekst(uit.totaal)}. Overzichten verstuurd.</div>`;
+          ${aantal(uit.aantalOfficials, 'official', 'officials')}, ${tekst(uit.totaal)}. Overzichten verstuurd.</div>`;
         await laadFacturatie();
       } catch (err) {
         doel.innerHTML = `<div class="melding fout">${tekst(err.message)}</div>`;
@@ -4808,7 +4841,7 @@ async function toonFactStaat(maand) {
     const r = await api(`/api/admin/facturatie/staat?maand=${encodeURIComponent(maand)}`);
     doel.innerHTML = `
       <div class="melding ok">
-        ${tekst(maandLabel(maand))}: ${tekst(r.totaal)}, afgesloten op ${tekst(r.afgeslotenOp)}
+        ${tekst(maandLabel(maand))}: ${tekst(r.totaal)}, afgesloten op ${tekst(brusselseTijd(r.afgeslotenOp).kort)}
         door ${tekst(r.afgeslotenDoor)}.
         ${r.verstuurdNaar ? `Verzamelstaat naar ${tekst(r.verstuurdNaar)}.` : 'Niet verstuurd.'}
       </div>
@@ -4836,7 +4869,7 @@ async function laadBackup() {
       <p class="hint" style="margin:0">
         ${data.totaalRijen} rijen: ${gevuld.join(', ') || 'nog niets'}.
         ${data.laatsteBackup
-          ? `Laatste backup: ${tekst(data.laatsteBackup)}.`
+          ? `Laatste backup: ${tekst(brusselseTijd(data.laatsteBackup).kort)}.`
           : 'Er is nog geen backup gemaakt.'}
       </p>`;
   } catch (err) {
@@ -5079,7 +5112,7 @@ function meldingenRegel(m) {
   if (!m || m.status === 'uit') return '<small>enkel mail</small>';
   const dag = (iso) => {
     if (!iso) return 'nog niets ontvangen';
-    const [, mnd, d] = iso.slice(0, 10).split('-');
+    const [, mnd, d] = brusselseTijd(iso).dag.split('-');
     return `laatst ${Number(d)}/${Number(mnd)}`;
   };
   const toestel = (tst) =>

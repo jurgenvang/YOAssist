@@ -12,6 +12,7 @@
  */
 
 import { instelling } from './http.js';
+import { aantal } from './tekst.js';
 
 /**
  * Het zandbakadres van Resend. Werkt zonder enig domein, maar levert alleen af
@@ -173,7 +174,7 @@ export function templateHerinnering({ naam, wedstrijden, wanneer }) {
  * raken.
  */
 export function templateVulNogIn({ naam, wedstrijden, van, tot }) {
-  const kort = `${wedstrijden.length} wedstrijden nog te beantwoorden`;
+  const kort = `${aantal(wedstrijden.length, 'wedstrijd', 'wedstrijden')} nog te beantwoorden`;
   const lijst = wedstrijden
     .map((w) => `- ${w.datum} ${w.uur} ${w.thuis} - ${w.uit}`)
     .join('\n');
@@ -207,7 +208,7 @@ export function templateWoensdagregel({ wedstrijden, van, tot }) {
     .join('\n');
 
   return {
-    onderwerp: `${wedstrijden.length} wedstrijden zonder scheidsrechter dit weekend`,
+    onderwerp: `${aantal(wedstrijden.length, 'wedstrijd', 'wedstrijden')} zonder scheidsrechter dit weekend`,
     tekst:
       `Voor het weekend van ${van} tot ${tot} heeft Basketbal Vlaanderen nog geen ` +
       `twee scheidsrechters aangeduid bij:\n\n${lijst}\n\nZet je beschikbaar in YOAssist als je kan.`,
@@ -225,7 +226,7 @@ export function templateWoensdaglijstBeheer(r) {
 
   const delen = [
     `De lijst van Basketbal Vlaanderen voor ${r.van} tot ${r.tot} is verwerkt` +
-      ` (${r.aantalRijen} wedstrijden in heel Vlaanderen, ${r.aantalEigen} thuiswedstrijden van de club).`,
+      ` (${aantal(r.aantalRijen, 'wedstrijd', 'wedstrijden')} in heel Vlaanderen, ${aantal(r.aantalEigen, 'thuiswedstrijd', 'thuiswedstrijden')} van de club).`,
     blok('In de aanduidingslijst gezet:', r.toegevoegd,
       (w) => `${wedRegel(w)} (nog ${w.nogNodig} nodig)`),
     blok('Uit de aanduidingslijst gehaald — de bond voorziet twee officials:', r.uitGehaald),
@@ -238,15 +239,15 @@ export function templateWoensdaglijstBeheer(r) {
       (x) => `- ${x.datum} ${x.uur} ${x.thuis} - ${x.uit}`),
     blok('Gekoppeld, maar de reeks verschilt — even nakijken:', r.reeksAfwijking,
       (x) => `- ${x.datum} ${x.uur} ${x.thuis}: lijst '${x.lijst}', app '${x.app}'`),
-    r.regioInLijst > 0 ? `Regio: ${r.regioInLijst} wedstrijd(en) bij gevolgde clubs staan in de lijst.` : null,
+    r.regioInLijst > 0 ? `Regio: ${aantal(r.regioInLijst, 'wedstrijd', 'wedstrijden')} bij gevolgde clubs ${r.regioInLijst === 1 ? 'staat' : 'staan'} in de lijst.` : null,
     blok('Regio: ploeg van een gevolgde club in de lijst, maar geen wedstrijd op die dag en dat uur gevonden:',
       r.regioNietGekoppeld ?? [], (x) => `- ${x.datum} ${x.uur} ${x.thuis} - ${x.uit}`),
   ].filter(Boolean);
 
   return {
     soort: 'bericht',
-    kort: `${r.toegevoegd.length} toegevoegd, ${r.afwijkingA.length + r.afwijkingB.length} afwijking(en)`,
-    onderwerp: `Woensdaglijst verwerkt: ${r.toegevoegd.length} wedstrijd(en) in de lijst gezet`,
+    kort: `${r.toegevoegd.length} toegevoegd, ${aantal(r.afwijkingA.length + r.afwijkingB.length, 'afwijking', 'afwijkingen')}`,
+    onderwerp: `Woensdaglijst verwerkt: ${aantal(r.toegevoegd.length, 'wedstrijd', 'wedstrijden')} in de lijst gezet`,
     tekst: `Hallo,\n\n${delen.join('\n\n')}`,
   };
 }
@@ -329,12 +330,12 @@ export function templateLijstNietBinnen({ van, tot }) {
 export function templateTerugval({ van, tot, gescoopt }) {
   return {
     soort: 'bericht',
-    kort: `Terugval op de API: ${gescoopt} wedstrijd(en) in de lijst gezet`,
+    kort: `Terugval op de API: ${aantal(gescoopt, 'wedstrijd', 'wedstrijden')} in de lijst gezet`,
     onderwerp: 'Woensdaglijst niet ontvangen: woensdagregel uitgevoerd met de API',
     tekst:
       `Hallo,\n\nDe lijst van Basketbal Vlaanderen voor ${van} tot ${tot} is om 20 uur nog ` +
-      `niet binnen. De woensdagregel is daarom uitgevoerd met de API: ${gescoopt} ` +
-      'wedstrijd(en) in de aanduidingslijst gezet.\n\n' +
+      `niet binnen. De woensdagregel is daarom uitgevoerd met de API: ` +
+      `${aantal(gescoopt, 'wedstrijd', 'wedstrijden')} in de aanduidingslijst gezet.\n\n` +
       'Let op: de API loopt soms achter op wat de bond werkelijk aanduidde. Komt de lijst ' +
       'later toch nog, dan wordt ze alsnog verwerkt en zet ze de aanduidingslijst recht.',
   };
@@ -357,7 +358,7 @@ export function templateAvondcontrole({ wedstrijden }) {
   const lijst = wedstrijden.map((w) => `- ${w.omschrijving}`).join('\n');
 
   return {
-    onderwerp: `${wedstrijden.length} wedstrijd(en) hebben nu een VBL-scheidsrechter`,
+    onderwerp: `${aantal(wedstrijden.length, 'wedstrijd', 'wedstrijden')} ${wedstrijden.length === 1 ? 'heeft' : 'hebben'} nu een VBL-scheidsrechter`,
     tekst:
       `Basketbal Vlaanderen heeft intussen twee scheidsrechters aangeduid bij:\n\n${lijst}\n\n` +
       `Ze staan nog in de aanduidingslijst. Bekijk of ze eruit moeten in het cluboverzicht.`,

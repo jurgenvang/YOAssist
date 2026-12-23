@@ -2,6 +2,7 @@ import { json, fout, leesJson } from '../../lib/http.js';
 import { synchroniseerVolgClubs } from '../../lib/volgsync.js';
 import { clubDetail } from '../../lib/vbl.js';
 import { log } from '../../lib/logboek.js';
+import { aantal } from '../../lib/tekst.js';
 
 /**
  * De aandachtspagina (V31): wedstrijden bij gevolgde clubs met nul of één
@@ -121,7 +122,7 @@ export async function syncNu({ env, user }) {
   await log(env.DB, {
     categorie: 'beheer', soort: 'volgclub', wie: user.email,
     veld: 'aandachtspagina gesynchroniseerd',
-    nieuw: `${rapport.clubs} clubs, ${rapport.gevonden} wedstrijden${
+    nieuw: `${aantal(rapport.clubs, 'club', 'clubs')}, ${aantal(rapport.gevonden, 'wedstrijd', 'wedstrijden')}${
       rapport.fouten.length ? `, fouten: ${rapport.fouten.join(' | ')}` : ''}`,
   });
 
@@ -142,7 +143,7 @@ export async function wisWedstrijden({ env, user }) {
   await log(env.DB, {
     categorie: 'beheer', soort: 'volgclub', wie: user.email,
     veld: 'wedstrijdenlijst van Regio leeggemaakt',
-    oud: `${res?.meta?.changes ?? 0} wedstrijden`,
+    oud: aantal(res?.meta?.changes ?? 0, 'wedstrijd', 'wedstrijden'),
   });
 
   return json({ gewist: res?.meta?.changes ?? 0 });

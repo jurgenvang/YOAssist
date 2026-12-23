@@ -1,6 +1,7 @@
 import { json, fout, leesJson, instelling } from '../../lib/http.js';
 import { seizoenscode } from '../../lib/vbl.js';
 import { log } from '../../lib/logboek.js';
+import { aantal } from '../../lib/tekst.js';
 import { verwittig, verwittigExtern } from '../../lib/verwittigen.js';
 import {
   maandBereik, maandVan, magAfsluiten, bouwRegels, perOfficial, alsBedrag,
@@ -354,7 +355,7 @@ export async function afsluiten({ request, env, user }) {
     soort: 'facturatie',
     wie: user.email,
     veld: `maand ${maand} afgesloten`,
-    nieuw: `${berekend.officials.length} officials, ${alsBedrag(berekend.totaalCent)}` +
+    nieuw: `${aantal(berekend.officials.length, 'official', 'officials')}, ${alsBedrag(berekend.totaalCent)}` +
       (berekend.correcties.length ? `, ${berekend.correcties.length} correctie(s)` : ''),
   });
 
@@ -414,7 +415,7 @@ async function verstuurOverzichten(env, maand, berekend) {
     await verwittigExtern(env, ontvangers, {
       onderwerp: `Verzamelstaat vergoedingen ${maand}`,
       tekst:
-        `Vergoedingen voor ${maand}, ${berekend.officials.length} officials:\n\n${lijst}\n\n` +
+        `Vergoedingen voor ${maand}, ${aantal(berekend.officials.length, 'official', 'officials')}:\n\n${lijst}\n\n` +
         `Totaal: ${alsBedrag(berekend.totaalCent)}` +
         (berekend.correcties.length
           ? `\n\nBevat ${berekend.correcties.length} correctie(s) op eerdere maanden.`

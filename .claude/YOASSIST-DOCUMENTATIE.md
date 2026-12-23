@@ -1,6 +1,6 @@
 # YOAssist — hoe het werkt
 
-Versie 1.17.1
+Versie 1.17.2
 
 Dit document legt uit wat YOAssist doet, waar het draait en wat er nodig is om
 het draaiende te houden. Bedoeld voor wie de app beheert, en voor wie hem ooit
@@ -481,7 +481,7 @@ scherm Synchronisatie tonen wat de laatste run deed.
 
 **Het logboek** is de eerste plek om te kijken bij een vraag als "waarom staat
 deze wedstrijd er zo bij". Elke wijziging, aanduiding en beheeractie staat er,
-met wie het deed. Afgehandelde regels blijven een jaar staan; een wijziging die
+met wie het deed en wanneer, in Belgische tijd. Afgehandelde regels blijven een jaar staan; een wijziging die
 nog niemand bekeek, blijft tot ze afgehandeld is. Wie verder terug wil, kijkt
 in een backup.
 
@@ -509,6 +509,6 @@ Wat er nodig is om verder te kunnen:
 De code staat onder de **EUPL v1.2**: vrij te gebruiken, aan te passen en door te
 geven onder dezelfde voorwaarden. Zie `LICENSE`.
 
-Voor wie eraan verder wil bouwen zijn er 1886 tests die zonder netwerk draaien
+Voor wie eraan verder wil bouwen zijn er 1904 tests die zonder netwerk draaien
 met `cd test && npm test`. Ze zijn er niet voor de vorm: verschillende ervan
 kwamen er nadat iets stil was misgegaan, en houden dat nu tegen.

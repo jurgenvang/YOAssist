@@ -10,6 +10,7 @@ import {
 } from '../../lib/vbl.js';
 import { synchroniseer, zetInstelling } from '../../lib/sync.js';
 import { log } from '../../lib/logboek.js';
+import { aantal } from '../../lib/tekst.js';
 import { verwerkForfaits } from '../../lib/forfait.js';
 
 /** GET /api/admin/config — alles wat het beheerscherm in één keer nodig heeft. */
@@ -217,7 +218,7 @@ export async function clubVerwijderen({ url, env, user }) {
     return fout(
       409,
       'Club nog in gebruik',
-      `Er zijn ${gekoppeld.aantal} gebruikers aan deze club gekoppeld. Zet de club op inactief in plaats van ze te verwijderen.`,
+      `Er ${gekoppeld.aantal === 1 ? 'is' : 'zijn'} ${aantal(gekoppeld.aantal, 'gebruiker', 'gebruikers')} aan deze club gekoppeld. Zet de club op inactief in plaats van ze te verwijderen.`,
     );
   }
 
